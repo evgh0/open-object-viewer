@@ -1,3 +1,5 @@
+mod math;
+
 use env_logger::Env;
 use imgui::{Condition, Context};
 use imgui_wgpu::{Renderer, RendererConfig};
