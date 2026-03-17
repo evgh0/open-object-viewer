@@ -1,14 +1,14 @@
 use std::f32::consts::PI;
 use pixels::Pixels;
-use crate::math::{matrix, vector};
-use crate::math::matrix::Mat4;
-use crate::math::transformation::{rotation_x, rotation_y, rotation_z};
-use crate::math::vector::Vec4;
-use crate::rasterizer::line;
+use crate::oovm;
+use crate::rasterizer::{line, rasterize, rasterize_triangle};
 use crate::ui::Gui;
 
+use oovm::{Vec4, Vec3, Vec2, Mat4};
+
 pub struct Scene {
-    vertex_buffer: Vec<Vec4>,
+    vertex_buffer: Vec<Vec3>,
+    color_buffer: Vec<Vec4>,
     index_buffer: Vec<(u32, u32, u32)>,
 }
 
@@ -16,15 +16,26 @@ impl Scene {
     pub fn cube() -> Self {
         let vertex_buffer = vec![
             // Front face
-            Vec4::new(-0.5, -0.5, 0.5, 1.0),
-            Vec4::new(0.5, -0.5, 0.5, 1.0),
-            Vec4::new(0.5, 0.5, 0.5, 1.0),
-            Vec4::new(-0.5, 0.5, 0.5, 1.0),
+            Vec3::new(-0.5, -0.5, 0.5),
+            Vec3::new(0.5, -0.5, 0.5),
+            Vec3::new(0.5, 0.5, 0.5),
+            Vec3::new(-0.5, 0.5, 0.5),
             // Back face
-            Vec4::new(-0.5, -0.5, -0.5, 1.0),
-            Vec4::new(0.5, -0.5, -0.5, 1.0),
-            Vec4::new(0.5, 0.5, -0.5, 1.0),
-            Vec4::new(-0.5, 0.5, -0.5, 1.0),
+            Vec3::new(-0.5, -0.5, -0.5),
+            Vec3::new(0.5, -0.5, -0.5),
+            Vec3::new(0.5, 0.5, -0.5),
+            Vec3::new(-0.5, 0.5, -0.5),
+        ];
+
+        let color_buffer = vec![
+            Vec4::new(1.0, 0.0, 0.0, 1.0), // Red
+            Vec4::new(0.0, 1.0, 0.0, 1.0), // Green
+            Vec4::new(0.0, 0.0, 1.0, 1.0), // Blue
+            Vec4::new(1.0, 1.0, 0.0, 1.0), // Yellow
+            Vec4::new(1.0, 0.0, 1.0, 1.0), // Magenta
+            Vec4::new(0.0, 1.0, 1.0, 1.0), // Cyan
+            Vec4::new(1.0, 1.0, 1.0, 1.0), // White
+            Vec4::new(0.5, 0.5, 0.5, 1.0), // Grey
         ];
 
         let index_buffer = vec![
@@ -44,6 +55,7 @@ impl Scene {
 
         Self {
             vertex_buffer,
+            color_buffer,
             index_buffer,
         }
     }
@@ -53,10 +65,10 @@ impl Scene {
 
 pub struct Camera {
     //
-    position: Vec4,
-    viewing_direction: Vec4,
-    up_direction: Vec4,
-    right_direction: Vec4,
+    position: Vec3,
+    viewing_direction: Vec3,
+    up_direction: Vec3,
+    right_direction: Vec3,
     //
     fovy: f32,
     pub(crate) aspect: f32,
@@ -71,7 +83,7 @@ pub struct Camera {
 
 impl Camera {
     pub fn new(
-        position: Vec4, viewing_direction: Vec4, up_direction: Vec4,
+        position: Vec3, viewing_direction: Vec3, up_direction: Vec3,
         fovy: f32, aspect: f32, near: f32, far: f32
     ) -> Self {
 
@@ -79,7 +91,7 @@ impl Camera {
         let bottom = -top;
         let right = top * aspect;
         let left = -right;
-        let right_direction = viewing_direction.cross(&up_direction).normalize();
+        let right_direction = viewing_direction.cross(up_direction).norm();
 
         Self {
             position,
@@ -98,14 +110,44 @@ impl Camera {
     }
 
 
-    pub fn frustum(&self) -> Mat4 {
+
+    pub fn draw(&self, scene: &Scene, gui: &Gui, pixels: &mut Pixels) {
+        let view_proj = self.frustum() * self.camera_space();
+
+        let normalized_device_pixels = scene.vertex_buffer.iter().map(|vertex| {
+            let point = Vec4::new(vertex.x, vertex.y, vertex.z, 1.0);
+            let transformed = Mat4::from_axis_angle(Vec3::new(1.0, 0.0, 0.0), gui.alpha) * point;
+            let mut projected = view_proj * transformed;
+
+            // Perspective division
+            if projected.w != 0.0 {
+                projected.x /= projected.w;
+                projected.y /= projected.w;
+                projected.z /= projected.w;
+            }
+
+            projected
+        }).collect::<Vec<_>>();
+
+        // send to rasterizer;
+        rasterize_triangle(pixels, normalized_device_pixels, scene.index_buffer.clone(), scene.color_buffer.clone());
+    }
+
+
+
+    fn frustum(&self) -> Mat4 {
+
+        let top = self.near * (self.fovy / 2.0).tan();
+        let bottom = -top;
+        let right = top * self.aspect;
+        let left = -right;
 
         let n = self.near;
         let f = self.far;
-        let r = self.right;
-        let l = self.left;
-        let t = self.top;
-        let b = self.bottom;
+        let r = right;
+        let l = left;
+        let t = top;
+        let b = bottom;
 
         Mat4::new([
             [(2.0 * n) / (r - l), 0.0, (r + l) / (r - l) , 0.0],
@@ -116,74 +158,28 @@ impl Camera {
     }
 
     pub fn camera_space(&self) -> Mat4 {
-        let forward = self.viewing_direction.normalize();
-        let z_axis = forward.scalar(&-1.0); // Backwards
-        let x_axis = self.up_direction.cross(&z_axis).normalize(); // Right
-        let y_axis = z_axis.cross(&x_axis).normalize(); // Up
+        let forward = self.viewing_direction.norm();
+        let z_axis = forward * -1.0; // Backwards
+        let x_axis = self.up_direction.cross(z_axis).norm(); // Right
+        let y_axis = z_axis.cross(x_axis).norm(); // Up
 
         Mat4::new([
-            [x_axis.x, x_axis.y, x_axis.z, -x_axis.dot(&self.position)],
-            [y_axis.x, y_axis.y, y_axis.z, -y_axis.dot(&self.position)],
-            [z_axis.x, z_axis.y, z_axis.z, -z_axis.dot(&self.position)],
+            [x_axis.x, x_axis.y, x_axis.z, -x_axis.dot(self.position)],
+            [y_axis.x, y_axis.y, y_axis.z, -y_axis.dot(self.position)],
+            [z_axis.x, z_axis.y, z_axis.z, -z_axis.dot(self.position)],
             [0.0, 0.0, 0.0, 1.0]
         ])
     }
 
-    pub fn ndc_to_pixel(point: &Vec4, width: u32, height: u32) -> (i32, i32) {
-
-        let x = (point.x + 1.0) / 2.0 * (width as f32);
-        let y = (1.0 - point.y) / 2.0 * (height as f32);
-
-        (x as i32,y as i32)
-    }
-
-
-    pub fn render(&self, scene: &Scene, pixels: &mut Pixels, gui: &Gui) {
-        let width = pixels.texture().width();
-        let height = pixels.texture().height();
-
-        let transformed: Vec<Vec4> = scene.vertex_buffer.iter().map(|vertex| {
-            let world_transformation_matrix = rotation_x(gui.alpha) * rotation_y(gui.beta) * rotation_z(gui.gamma);
-
-            let transformed = world_transformation_matrix * *vertex;
-
-            let c_space = self.camera_space().vector_multiplication(&transformed);
-            let mut clip_space = self.frustum().vector_multiplication(&c_space);
-
-            if clip_space.w != 0.0 {
-                clip_space.x /= clip_space.w;
-                clip_space.y /= clip_space.w;
-                clip_space.z /= clip_space.w;
-                clip_space.w /= clip_space.w;
-            }
-
-            clip_space
-        }).collect();
-
-        for triangle in scene.index_buffer.iter() {
-            let a = transformed.get(triangle.0 as usize).unwrap();
-            let b = transformed.get(triangle.1 as usize).unwrap();
-            let c = transformed.get(triangle.2 as usize).unwrap();
-
-
-            let a_coord = Self::ndc_to_pixel(a, width, height);
-            let b_coord = Self::ndc_to_pixel(b, width, height);
-            let c_coord = Self::ndc_to_pixel(c, width, height);
-
-            line(pixels, a_coord.0, a_coord.1, b_coord.0, b_coord.1);
-            line(pixels, b_coord.0, b_coord.1, c_coord.0, c_coord.1);
-            line(pixels, c_coord.0, c_coord.1, a_coord.0, a_coord.1);
-        }
-    }
 
 }
 
 impl Default for Camera {
     fn default() -> Self {
         Camera::new(
-            Vec4::new(0.0, 3.0, 0.0, 0.0),
-            Vec4::new(0.0, -1.0, 0.0, 0.0),
-            Vec4::new(1.0, 0.0, 0.0, 0.0),
+            Vec3::new(0.0, 3.0, 0.0),
+            Vec3::new(0.0, -1.0, 0.0),
+            Vec3::new(1.0, 0.0, 0.0),
             PI / 2.0, 640.0 / 480.0, 0.1, 100.0)
     }
 }
