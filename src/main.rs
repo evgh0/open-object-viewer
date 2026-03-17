@@ -1,7 +1,7 @@
-mod math;
 mod scene;
 mod rasterizer;
 mod ui;
+mod oovm;
 
 use env_logger::Env;
 use imgui::{Condition, Context};
@@ -14,7 +14,6 @@ use winit::dpi::LogicalSize;
 use winit::event::{Event, WindowEvent};
 use winit::event_loop::{ControlFlow, EventLoop};
 use winit::window::WindowBuilder;
-use crate::math::vector::Vec4;
 use crate::scene::camera::{Camera, Scene};
 use crate::ui::Gui;
 
@@ -52,6 +51,8 @@ fn main() {
     let mut renderer = Renderer::new(&mut imgui, pixels.device(), pixels.queue(), renderer_config);
 
     let mut last_frame = Instant::now();
+    let mut last_fps_check = Instant::now();
+    let mut frame_count = 0;
 
 
     // TESTING
@@ -84,6 +85,7 @@ fn main() {
                     *control_flow = ControlFlow::Exit;
                 }
 
+                c.aspect = size.width as f32 / size.height as f32;
             }
             Event::WindowEvent {
                 event: WindowEvent::ScaleFactorChanged { new_inner_size, .. },
@@ -106,6 +108,13 @@ fn main() {
                 imgui.io_mut().update_delta_time(now - last_frame);
                 last_frame = now;
 
+                frame_count += 1;
+                if last_fps_check.elapsed().as_secs() >= 1 {
+                    println!("FPS: {}", frame_count);
+                    frame_count = 0;
+                    last_fps_check = now;
+                }
+
                 platform
                     .prepare_frame(imgui.io_mut(), &window)
                     .map_err(|e| error!("Prepare frame failed: {}", e))
@@ -126,7 +135,8 @@ fn main() {
                     TESTING
                  */
 
-                c.render(&s, &mut pixels, &gui);
+                // c.render(&s, &mut pixels, &gui);
+                c.draw(&s, &gui, &mut pixels);
 
 
                 if let Err(err) = pixels.render_with(|encoder, render_target, context| {
