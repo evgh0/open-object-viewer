@@ -2,9 +2,10 @@ use std::f32::consts::PI;
 use pixels::Pixels;
 use crate::math::{matrix, vector};
 use crate::math::matrix::Mat4;
-use crate::math::transformation::rotation_z;
+use crate::math::transformation::{rotation_x, rotation_y, rotation_z};
 use crate::math::vector::Vec4;
 use crate::rasterizer::line;
+use crate::ui::Gui;
 
 pub struct Scene {
     vertex_buffer: Vec<Vec4>,
@@ -137,13 +138,16 @@ impl Camera {
     }
 
 
-    pub fn render(&self, scene: &Scene, pixels: &mut Pixels, angle: f32) {
+    pub fn render(&self, scene: &Scene, pixels: &mut Pixels, gui: &Gui) {
         let width = pixels.texture().width();
         let height = pixels.texture().height();
 
         let transformed: Vec<Vec4> = scene.vertex_buffer.iter().map(|vertex| {
-            let rotated = rotation_z(angle).vector_multiplication(&vertex);
-            let c_space = self.camera_space().vector_multiplication(&rotated);
+            let world_transformation_matrix = rotation_x(gui.alpha) * rotation_y(gui.beta) * rotation_z(gui.gamma);
+
+            let transformed = world_transformation_matrix * *vertex;
+
+            let c_space = self.camera_space().vector_multiplication(&transformed);
             let mut clip_space = self.frustum().vector_multiplication(&c_space);
 
             if clip_space.w != 0.0 {

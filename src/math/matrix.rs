@@ -1,4 +1,5 @@
 use crate::math::vector::Vec4;
+use std::ops::Mul;
 
 
 
@@ -58,5 +59,37 @@ impl Mat4 {
         }
 
         result
+    }
+}
+
+impl Mul for Mat4 {
+    type Output = Self;
+
+    fn mul(self, rhs: Self) -> Self::Output {
+        self.matrix_multiplication(&rhs)
+    }
+}
+
+impl Mul<&Mat4> for &Mat4 {
+    type Output = Mat4;
+
+    fn mul(self, rhs: &Mat4) -> Self::Output {
+        self.matrix_multiplication(rhs)
+    }
+}
+
+impl Mul<Vec4> for Mat4 {
+    type Output = Vec4;
+
+    fn mul(self, rhs: Vec4) -> Self::Output {
+        self.vector_multiplication(&rhs)
+    }
+}
+
+impl Mul<&Vec4> for &Mat4 {
+    type Output = Vec4;
+
+    fn mul(self, rhs: &Vec4) -> Self::Output {
+        self.vector_multiplication(rhs)
     }
 }

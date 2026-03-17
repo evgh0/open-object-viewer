@@ -110,26 +110,15 @@ fn main() {
                     .prepare_frame(imgui.io_mut(), &window)
                     .map_err(|e| error!("Prepare frame failed: {}", e))
                     .ok();
-                
+
                 let ui = imgui.frame();
                 gui.draw(&ui);
 
                 platform.prepare_render(ui, &window);
                 let draw_data = imgui.render();
 
-                // Clear the pixel buffer (black)
-                let width = pixels.texture().size().width as usize;
-                for (i, pixel) in pixels.frame_mut().chunks_exact_mut(4).enumerate() {
-                    let x = (i % width) / 50;
-                    let y = (i / width) / 50;
-                    // let is_white = (x + y) % 2 == 0;
-                    let is_white = true;
-                    
-                    if is_white {
-                        pixel.copy_from_slice(&[13, 27, 42, 255]);
-                    } else {
-                        pixel.copy_from_slice(&[65, 90, 119, 255]);
-                    }
+                for pixel in pixels.frame_mut().chunks_exact_mut(4) {
+                    pixel.copy_from_slice(&[13, 27, 42, 255]);
                 }
 
 
@@ -137,7 +126,7 @@ fn main() {
                     TESTING
                  */
 
-                c.render(&s, &mut pixels, gui.rotation);
+                c.render(&s, &mut pixels, &gui);
 
 
                 if let Err(err) = pixels.render_with(|encoder, render_target, context| {

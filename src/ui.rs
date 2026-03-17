@@ -1,12 +1,16 @@
+use std::f32::consts::PI;
 use imgui::{Condition, Ui};
 
 pub struct Gui {
-    pub rotation: f32,
+    //
+    pub alpha: f32,
+    pub beta: f32,
+    pub gamma: f32,
 }
 
 impl Gui {
     pub fn new() -> Self {
-        Self { rotation: 0.0 }
+        Self { alpha: 0.0, beta: 0.0, gamma: 0.0 }
     }
 
     pub fn draw(&mut self, ui: &Ui) {
@@ -41,7 +45,9 @@ impl Gui {
                 ui.separator();
                 ui.text("Properties/Info");
 
-                ui.slider("Rotation", 0.0, std::f32::consts::TAU, &mut self.rotation);
+                ui.slider("Rotation: Alpha", 0.0, std::f32::consts::TAU, &mut self.alpha);
+                ui.slider("Rotation: Beta", 0.0, std::f32::consts::TAU, &mut self.beta);
+                ui.slider("Rotation: Gamma", 0.0, std::f32::consts::TAU, &mut self.gamma);
 
                 let mouse_pos = ui.io().mouse_pos;
                 ui.text(format!(
