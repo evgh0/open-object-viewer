@@ -1,4 +1,7 @@
 mod math;
+mod scene;
+mod rasterizer;
+mod ui;
 
 use env_logger::Env;
 use imgui::{Condition, Context};
@@ -11,6 +14,9 @@ use winit::dpi::LogicalSize;
 use winit::event::{Event, WindowEvent};
 use winit::event_loop::{ControlFlow, EventLoop};
 use winit::window::WindowBuilder;
+use crate::math::vector::Vec4;
+use crate::scene::camera::{Camera, Scene};
+use crate::ui::Gui;
 
 fn main() {
     env_logger::Builder::from_env(Env::default().default_filter_or("info")).init();
@@ -47,6 +53,12 @@ fn main() {
 
     let mut last_frame = Instant::now();
 
+
+    // TESTING
+    let s = Scene::cube();
+    let mut c = Camera::default();
+    let mut gui = Gui::new();
+
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Poll;
 
@@ -71,6 +83,7 @@ fn main() {
                     error!("pixels.resize_buffer() failed: {err}");
                     *control_flow = ControlFlow::Exit;
                 }
+
             }
             Event::WindowEvent {
                 event: WindowEvent::ScaleFactorChanged { new_inner_size, .. },
@@ -97,61 +110,35 @@ fn main() {
                     .prepare_frame(imgui.io_mut(), &window)
                     .map_err(|e| error!("Prepare frame failed: {}", e))
                     .ok();
-                        let ui = imgui.frame();
+                
+                let ui = imgui.frame();
+                gui.draw(&ui);
 
-                        let [win_width, win_height] = ui.io().display_size;
-                        let sidebar_width = 200.0;
-
-                        // Left Sidebar
-                        ui.window("Left Sidebar")
-                            .position([0.0, 0.0], Condition::Always)
-                            .size([sidebar_width, win_height], Condition::Always)
-                            .resizable(false)
-                            .movable(false)
-                            .collapsible(false)
-                            .build(|| {
-                                ui.text("Left Panel");
-                                ui.separator();
-                                ui.text("Application Menu");
-                                if ui.button("File") {
-                                    println!("File clicked");
-                                }
-                            });
-
-                        // Right Sidebar
-                        ui.window("Right Sidebar")
-                            .position([win_width - sidebar_width, 0.0], Condition::Always)
-                            .size([sidebar_width, win_height], Condition::Always)
-                            .resizable(false)
-                            .movable(false)
-                            .collapsible(false)
-                            .build(|| {
-                                ui.text("Right Panel");
-                                ui.separator();
-                                ui.text("Properties/Info");
-                                let mouse_pos = ui.io().mouse_pos;
-                                ui.text(format!(
-                                    "Mouse: ({:.1}, {:.1})",
-                                    mouse_pos[0], mouse_pos[1]
-                                ));
-                            });
-
-                        platform.prepare_render(ui, &window);
-                        let draw_data = imgui.render();
+                platform.prepare_render(ui, &window);
+                let draw_data = imgui.render();
 
                 // Clear the pixel buffer (black)
                 let width = pixels.texture().size().width as usize;
                 for (i, pixel) in pixels.frame_mut().chunks_exact_mut(4).enumerate() {
                     let x = (i % width) / 50;
                     let y = (i / width) / 50;
-                    let is_white = (x + y) % 2 == 0;
+                    // let is_white = (x + y) % 2 == 0;
+                    let is_white = true;
                     
                     if is_white {
-                        pixel.copy_from_slice(&[255, 255, 255, 255]);
+                        pixel.copy_from_slice(&[13, 27, 42, 255]);
                     } else {
-                        pixel.copy_from_slice(&[0, 0, 0, 255]);
+                        pixel.copy_from_slice(&[65, 90, 119, 255]);
                     }
                 }
+
+
+                /*
+                    TESTING
+                 */
+
+                c.render(&s, &mut pixels, gui.rotation);
+
 
                 if let Err(err) = pixels.render_with(|encoder, render_target, context| {
                     context.scaling_renderer.render(encoder, render_target);

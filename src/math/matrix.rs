@@ -1,7 +1,9 @@
 use crate::math::vector::Vec4;
 
+
+
 #[derive(Default)]
-struct Mat4 {
+pub struct Mat4 {
     data: [[f32; 4]; 4],
 }
 
@@ -22,7 +24,7 @@ impl Mat4 {
         }
     }
 
-    pub fn vector_multiplication(&self, vec4: Vec4) -> Vec4 {
+    pub fn vector_multiplication(&self, vec4: &Vec4) -> Vec4 {
         Vec4 {
             x: self.data[0][0] * vec4.x + self.data[0][1] * vec4.y + self.data[0][2] * vec4.z + self.data[0][3] * vec4.w,
             y: self.data[1][0] * vec4.x + self.data[1][1] * vec4.y + self.data[1][2] * vec4.z + self.data[1][3] * vec4.w,
