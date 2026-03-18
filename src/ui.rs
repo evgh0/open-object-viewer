@@ -13,7 +13,7 @@ impl Gui {
         Self { alpha: 0.0, beta: 0.0, gamma: 0.0 }
     }
 
-    pub fn draw(&mut self, ui: &Ui) {
+    pub fn draw(&mut self, ui: &Ui, scene: &mut crate::scene::Scene) {
         let [win_width, win_height] = ui.io().display_size;
         let sidebar_width = 200.0;
 
@@ -45,6 +45,27 @@ impl Gui {
                 ui.separator();
                 ui.text("Properties/Info");
 
+                for (i, mesh) in scene.meshes.iter_mut().enumerate() {
+                    ui.tree_node_config(format!("Mesh {}", i)).opened(false, Condition::FirstUseEver).build(|| {
+                        ui.text("Position");
+                        ui.slider(format!("X##pos{}", i), -10.0, 10.0, &mut mesh.position.x);
+                        ui.slider(format!("Y##pos{}", i), -10.0, 10.0, &mut mesh.position.y);
+                        ui.slider(format!("Z##pos{}", i), -10.0, 10.0, &mut mesh.position.z);
+
+                        ui.text("Rotation");
+                        ui.slider(format!("Pitch##rot{}", i), 0.0, std::f32::consts::TAU, &mut mesh.rotation.x);
+                        ui.slider(format!("Yaw##rot{}", i), 0.0, std::f32::consts::TAU, &mut mesh.rotation.y);
+                        ui.slider(format!("Roll##rot{}", i), 0.0, std::f32::consts::TAU, &mut mesh.rotation.z);
+
+                        ui.text("Scale");
+                        ui.slider(format!("X##scale{}", i), 0.1, 10.0, &mut mesh.scale.x);
+                        ui.slider(format!("Y##scale{}", i), 0.1, 10.0, &mut mesh.scale.y);
+                        ui.slider(format!("Z##scale{}", i), 0.1, 10.0, &mut mesh.scale.z);
+                    });
+                }
+
+                ui.separator();
+                ui.text("Global Rotation (Legacy)");
                 ui.slider("Rotation: Alpha", 0.0, std::f32::consts::TAU, &mut self.alpha);
                 ui.slider("Rotation: Beta", 0.0, std::f32::consts::TAU, &mut self.beta);
                 ui.slider("Rotation: Gamma", 0.0, std::f32::consts::TAU, &mut self.gamma);
@@ -57,4 +78,3 @@ impl Gui {
             });
     }
 }
-
