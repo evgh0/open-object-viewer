@@ -2,6 +2,9 @@ mod scene;
 mod rasterizer;
 mod ui;
 mod oovm;
+pub(crate) mod mesh;
+pub(crate) mod camera;
+mod clipper;
 
 use env_logger::Env;
 use imgui::{Condition, Context};
@@ -14,7 +17,8 @@ use winit::dpi::LogicalSize;
 use winit::event::{Event, WindowEvent};
 use winit::event_loop::{ControlFlow, EventLoop};
 use winit::window::WindowBuilder;
-use crate::scene::camera::{Camera, Scene};
+use crate::camera::Camera;
+use crate::scene::Scene;
 use crate::ui::Gui;
 
 fn main() {
@@ -50,15 +54,16 @@ fn main() {
 
     let mut renderer = Renderer::new(&mut imgui, pixels.device(), pixels.queue(), renderer_config);
 
-    let mut last_frame = Instant::now();
-    let mut last_fps_check = Instant::now();
-    let mut frame_count = 0;
 
+    let mut scene = Scene::new(vec![
+        mesh::Mesh::cube(),
+        mesh::Mesh::cube(),
+        mesh::Mesh::floor()
+    ]);
 
-    // TESTING
-    let s = Scene::cube();
     let mut c = Camera::default();
     let mut gui = Gui::new();
+    let mut r = rasterizer::Rasterizer::new(&pixels);
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Poll;
@@ -104,39 +109,17 @@ fn main() {
                 window.request_redraw();
             }
             Event::RedrawRequested(_) => {
-                let now = Instant::now();
-                imgui.io_mut().update_delta_time(now - last_frame);
-                last_frame = now;
-
-                frame_count += 1;
-                if last_fps_check.elapsed().as_secs() >= 1 {
-                    println!("FPS: {}", frame_count);
-                    frame_count = 0;
-                    last_fps_check = now;
-                }
-
-                platform
-                    .prepare_frame(imgui.io_mut(), &window)
-                    .map_err(|e| error!("Prepare frame failed: {}", e))
-                    .ok();
-
+                platform.prepare_frame(imgui.io_mut(), &window).expect("Failed to prepare frame");
                 let ui = imgui.frame();
-                gui.draw(&ui);
 
-                platform.prepare_render(ui, &window);
+                gui.draw(&ui, &mut scene);
+
+                platform.prepare_render(&ui, &window);
                 let draw_data = imgui.render();
 
-                for pixel in pixels.frame_mut().chunks_exact_mut(4) {
-                    pixel.copy_from_slice(&[13, 27, 42, 255]);
-                }
-
-
-                /*
-                    TESTING
-                 */
-
-                // c.render(&s, &mut pixels, &gui);
-                c.draw(&s, &gui, &mut pixels);
+                c.clear(&mut pixels);
+                r.prepare(&pixels);
+                c.draw(&scene, &gui, &mut pixels, &mut r);
 
 
                 if let Err(err) = pixels.render_with(|encoder, render_target, context| {
