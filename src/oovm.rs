@@ -28,6 +28,13 @@ impl Vec2 {
         let len = self.length();
         self * (1.0 / len)
     }
+
+    /// Calculates the angle (in radians) between this Vec2 and another Vec2.
+    pub fn angle(self, rhs: Self) -> f32 {
+        let dot = self.dot(rhs);
+        let len_product = self.length() * rhs.length();
+        (dot / len_product).clamp(-1.0, 1.0).acos()
+    }
 }
 
 impl Add for Vec2 {
@@ -37,6 +44,17 @@ impl Add for Vec2 {
         Self {
             x: self.x + rhs.x,
             y: self.y + rhs.y,
+        }
+    }
+}
+
+impl std::ops::Sub for Vec2 {
+    type Output = Self;
+    /// Subtracts two Vec2 together component-wise.
+    fn sub(self, rhs: Self) -> Self {
+        Self {
+            x: self.x - rhs.x,
+            y: self.y - rhs.y,
         }
     }
 }
@@ -90,6 +108,13 @@ impl Vec3 {
             z: self.x * rhs.y - self.y * rhs.x,
         }
     }
+
+    /// Calculates the angle (in radians) between this Vec3 and another Vec3.
+    pub fn angle(self, rhs: Self) -> f32 {
+        let dot = self.dot(rhs);
+        let len_product = self.length() * rhs.length();
+        (dot / len_product).clamp(-1.0, 1.0).acos()
+    }
 }
 
 impl Add for Vec3 {
@@ -100,6 +125,18 @@ impl Add for Vec3 {
             x: self.x + rhs.x,
             y: self.y + rhs.y,
             z: self.z + rhs.z,
+        }
+    }
+}
+
+impl std::ops::Sub for Vec3 {
+    type Output = Self;
+    /// Subtracts two Vec3 together component-wise.
+    fn sub(self, rhs: Self) -> Self {
+        Self {
+            x: self.x - rhs.x,
+            y: self.y - rhs.y,
+            z: self.z - rhs.z,
         }
     }
 }
@@ -146,6 +183,26 @@ impl Vec4 {
         let len = self.length();
         self * (1.0 / len)
     }
+
+    /// Calculates the angle (in radians) between this Vec4 and another Vec4.
+    pub fn angle(self, rhs: Self) -> f32 {
+        let dot = self.dot(rhs);
+        let len_product = self.length() * rhs.length();
+        (dot / len_product).clamp(-1.0, 1.0).acos()
+    }
+
+    pub fn discard_w(self) -> Vec3 {
+        Vec3::new(self.x, self.y, self.z)
+    }
+
+    pub fn cross(self, rhs: Self) -> Self {
+        Self {
+            x: self.y * rhs.z - self.z * rhs.y,
+            y: self.z * rhs.x - self.x * rhs.z,
+            z: self.x * rhs.y - self.y * rhs.x,
+            w: 0.0,
+        }
+    }
 }
 
 impl Add for Vec4 {
@@ -157,6 +214,19 @@ impl Add for Vec4 {
             y: self.y + rhs.y,
             z: self.z + rhs.z,
             w: self.w + rhs.w,
+        }
+    }
+}
+
+impl std::ops::Sub for Vec4 {
+    type Output = Self;
+    /// Subtracts two Vec4 together component-wise.
+    fn sub(self, rhs: Self) -> Self {
+        Self {
+            x: self.x - rhs.x,
+            y: self.y - rhs.y,
+            z: self.z - rhs.z,
+            w: self.w - rhs.w,
         }
     }
 }

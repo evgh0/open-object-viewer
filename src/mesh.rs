@@ -4,7 +4,7 @@ use crate::oovm::{Mat4, Vec2, Vec3, Vec4};
 #[derive(Clone)]
 pub struct Vertex {
     pub(crate) position: Vec4,
-    pub(crate) normal: Vec3,
+    pub(crate) normal: Vec4,
     pub(crate) uv: Vec2,
     pub(crate) color: Vec3
 }
@@ -13,7 +13,7 @@ impl Vertex {
     pub fn new(position: Vec3, normal: Vec3, uv: Vec2, color: Vec3) -> Self {
         Self {
             position: Vec4::new(position.x, position.y, position.z, 1.0),
-            normal,
+            normal: Vec4::new(normal.x, normal.y, normal.z, 0.0),
             uv,
             color
         }

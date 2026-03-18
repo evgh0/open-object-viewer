@@ -1,18 +1,63 @@
 use pixels::Pixels;
+use winit::dpi::Position;
 use crate::camera::Camera;
 use crate::clipper::clip_triangle;
 use crate::mesh::{Mesh, Vertex};
-use crate::oovm::{Mat4, Vec3};
+use crate::oovm::{Mat4, Vec3, Vec4};
 use crate::rasterizer::Rasterizer;
+use crate::scene::Shading::Flat;
+
+#[derive(Copy, Clone)]
+pub(crate) struct LightSource {
+    pub(crate) position: Vec4,
+    pub(crate) color: Vec3,
+}
+
+impl LightSource {
+    fn new(position: Vec3, color: Vec3) -> Self {
+        Self {
+            position: Vec4::new(position.x, position.y, position.z, 1.0),
+            color
+        }
+    }
+}
+
+impl Default for LightSource {
+    fn default() -> Self {
+        LightSource::new(Vec3::new(0.0, 3.0, 10.0), Vec3::new(1.0, 1.0, 1.0))
+    }
+}
+
+pub enum Shading {
+    Flat,
+    Rounded
+}
+
+pub struct Settings {
+    pub(crate) shading: Shading,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            shading: Flat
+        }
+    }
+}
+
 
 pub(crate) struct Scene {
     pub(crate) meshes: Vec<Mesh>,
+    pub(crate) sun: LightSource,
+    pub(crate) settings: Settings,
 }
 
 impl Scene {
-    pub(crate) fn new(meshes: Vec<Mesh>) -> Self {
+    pub(crate) fn new(meshes: Vec<Mesh>, sun: LightSource) -> Self {
         Self {
-            meshes
+            meshes,
+            sun,
+            settings: Settings::default(),
         }
     }
 
@@ -65,11 +110,17 @@ impl Scene {
                 let mut triangles = clip_triangle((t1, t2, t3));
 
                 triangles.iter_mut().for_each(|(v1, v2, v3)| {
+
+                    let edge1 = v2.position - v1.position;
+                    let edge2 = v3.position - v1.position;
+                    let face_normal = edge1.cross(edge2).norm();
+
+
                     Self::perspective_divide(v1);
                     Self::perspective_divide(v2);
                     Self::perspective_divide(v3);
 
-                    rasterizer.rasterize(pixels, (v1, v2, v3));
+                    rasterizer.rasterize(pixels, (v1, v2, v3), face_normal, self.sun.clone(), &self.settings);
                 });
             }
 

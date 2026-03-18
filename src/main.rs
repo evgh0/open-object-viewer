@@ -18,7 +18,7 @@ use winit::event::{Event, WindowEvent};
 use winit::event_loop::{ControlFlow, EventLoop};
 use winit::window::WindowBuilder;
 use crate::camera::Camera;
-use crate::scene::Scene;
+use crate::scene::{LightSource, Scene};
 use crate::ui::Gui;
 
 fn main() {
@@ -55,12 +55,15 @@ fn main() {
     let mut renderer = Renderer::new(&mut imgui, pixels.device(), pixels.queue(), renderer_config);
 
 
-    let mut scene = Scene::new(vec![
-        mesh::Mesh::icosphere(2),
-        // mesh::Mesh::cube(),
-        // mesh::Mesh::cube(),
-        // mesh::Mesh::floor()
-    ]);
+    let mut scene = Scene::new(
+        vec![
+            mesh::Mesh::icosphere(1),
+            // mesh::Mesh::cube(),
+            // mesh::Mesh::cube(),
+            // mesh::Mesh::floor()
+        ],
+        LightSource::default(),
+    );
 
     let mut c = Camera::default();
     let mut gui = Gui::new();

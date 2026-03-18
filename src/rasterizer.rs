@@ -1,7 +1,7 @@
 use pixels::Pixels;
 use crate::mesh::Vertex;
-use crate::oovm::Vec4;
-
+use crate::oovm::{Vec3, Vec4};
+use crate::scene::{LightSource, Settings, Shading};
 
 fn ndc_to_pixel(point: Vec4, width: u32, height: u32) -> (i32, i32) {
 
@@ -36,7 +36,7 @@ impl Rasterizer {
     }
 
 
-    pub fn rasterize(&mut self, pixels: &mut Pixels, triangle: (&mut Vertex, &mut Vertex, &mut Vertex)) {
+    pub fn rasterize(&mut self, pixels: &mut Pixels, triangle: (&mut Vertex, &mut Vertex, &mut Vertex), normal: Vec4, sun: LightSource, settings: &Settings) {
         let width = pixels.texture().width() as usize;
         let height = pixels.texture().height() as usize;
 
@@ -94,7 +94,19 @@ impl Rasterizer {
                     if depth < self.z_buffer[z_idx] {
                         self.z_buffer[z_idx] = depth;
 
-                        let color = triangle.0.color * lambda0 + triangle.1.color * lambda1 + triangle.2.color * lambda2;
+                        let ambient_term = triangle.0.color * lambda0 + triangle.1.color * lambda1 + triangle.2.color * lambda2;
+
+                        // Interpolate vertex normals instead of computing from screen-space positions
+                        let interpolated_normal = (triangle.0.normal * lambda0 + triangle.1.normal * lambda1 + triangle.2.normal * lambda2).norm();
+                        let light_direction = (sun.position - interpolated_point).norm();
+
+                        let diffuse_intensity = match settings.shading {
+                            Shading::Flat => normal.dot(light_direction).max(0.0),
+                            Shading::Rounded => interpolated_normal.dot(light_direction).max(0.0),
+                        };
+
+                        let diffuse_term = sun.color * diffuse_intensity;
+                        let color = ambient_term * 0.0 + diffuse_term * 1.0;
 
                         let pixel_idx = z_idx * 4;
                         frame[pixel_idx] = (color.x * 255.0) as u8;

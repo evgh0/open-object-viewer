@@ -1,5 +1,5 @@
-use std::f32::consts::PI;
 use imgui::{Condition, Ui};
+use crate::scene::Shading;
 
 pub struct Gui {
     //
@@ -65,10 +65,41 @@ impl Gui {
                 }
 
                 ui.separator();
+                ui.text("Sun (Light Source)");
+                ui.text("Position");
+                ui.slider("Sun X##sunpos", -20.0, 20.0, &mut scene.sun.position.x);
+                ui.slider("Sun Y##sunpos", -20.0, 20.0, &mut scene.sun.position.y);
+                ui.slider("Sun Z##sunpos", -20.0, 20.0, &mut scene.sun.position.z);
+
+                ui.text("Color");
+                ui.slider("Red##suncolor", 0.0, 1.0, &mut scene.sun.color.x);
+                ui.slider("Green##suncolor", 0.0, 1.0, &mut scene.sun.color.y);
+                ui.slider("Blue##suncolor", 0.0, 1.0, &mut scene.sun.color.z);
+
+                ui.separator();
+                ui.text("Settings");
+                ui.text("Shading Mode");
+                let shading_modes = ["Flat", "Rounded"];
+                let mut current_shading = match &scene.settings.shading {
+                    Shading::Flat => 0,
+                    Shading::Rounded => 1,
+                };
+                if ui.combo("##shadingmode", &mut current_shading, &shading_modes, |mode| {
+                    std::borrow::Cow::Borrowed(mode)
+                }) {
+                    scene.settings.shading = match current_shading {
+                        0 => Shading::Flat,
+                        1 => Shading::Rounded,
+                        _ => Shading::Flat,
+                    };
+                }
+
+                ui.separator();
                 ui.text("Global Rotation (Legacy)");
                 ui.slider("Rotation: Alpha", 0.0, std::f32::consts::TAU, &mut self.alpha);
                 ui.slider("Rotation: Beta", 0.0, std::f32::consts::TAU, &mut self.beta);
                 ui.slider("Rotation: Gamma", 0.0, std::f32::consts::TAU, &mut self.gamma);
+
 
                 let mouse_pos = ui.io().mouse_pos;
                 ui.text(format!(
