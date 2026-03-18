@@ -7,9 +7,6 @@ use std::f32::consts::PI;
 
 use oovm::{Mat4, Vec3, Vec4};
 
-
-
-
 pub struct Camera {
     //
     position: Vec3,
@@ -58,54 +55,9 @@ impl Camera {
     }
 
 
-    pub fn clear(&self, pixels: &mut Pixels) {
-        let frame = pixels.frame_mut();
-        // Clear the frame
-        for pixel in frame.chunks_exact_mut(4) {
-            pixel[0] = 0;
-            pixel[1] = 29;
-            pixel[2] = 61;
-            pixel[3] = 255;
-        }
+    pub fn view_projection(&self) -> Mat4 {
+        self.frustum() * self.camera_space()
     }
-
-    pub fn draw(&self, scene: &Scene, gui: &Gui, pixels: &mut Pixels, rasterizer: &mut Rasterizer) {
-        let view_proj = self.frustum() * self.camera_space();
-
-        for mesh in &scene.meshes {
-
-            let normalized_device_pixels = mesh.vertex_buffer.iter().map(|vertex| {
-                let point = Vec4::new(vertex.x, vertex.y, vertex.z, 1.0);
-
-                let translation = Mat4::translate(mesh.position);
-
-                let rx = Mat4::rotate(Vec3::new(1.0, 0.0, 0.0), mesh.rotation.x);
-                let ry = Mat4::rotate(Vec3::new(0.0, 1.0, 0.0), mesh.rotation.y);
-                let rz = Mat4::rotate(Vec3::new(0.0, 0.0, 1.0), mesh.rotation.z);
-
-                let scale = Mat4::scale(mesh.scale);
-
-                let world = translation * rz * ry * rx * scale;
-
-                let transformed = world * point;
-                let mut projected = view_proj * transformed;
-
-                // Perspective division
-                if projected.w != 0.0 {
-                    projected.x /= projected.w;
-                    projected.y /= projected.w;
-                    projected.z /= projected.w;
-                }
-
-                projected
-            }).collect::<Vec<_>>();
-
-            // send to rasterizer;
-            rasterizer.rasterize(pixels, normalized_device_pixels, mesh.index_buffer.clone(), mesh.color_buffer.clone());
-        }
-    }
-
-
 
     fn frustum(&self) -> Mat4 {
 

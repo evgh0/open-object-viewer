@@ -56,9 +56,10 @@ fn main() {
 
 
     let mut scene = Scene::new(vec![
-        mesh::Mesh::cube(),
-        mesh::Mesh::cube(),
-        mesh::Mesh::floor()
+        mesh::Mesh::icosphere(2),
+        // mesh::Mesh::cube(),
+        // mesh::Mesh::cube(),
+        // mesh::Mesh::floor()
     ]);
 
     let mut c = Camera::default();
@@ -117,10 +118,10 @@ fn main() {
                 platform.prepare_render(&ui, &window);
                 let draw_data = imgui.render();
 
-                c.clear(&mut pixels);
-                r.prepare(&pixels);
-                c.draw(&scene, &gui, &mut pixels, &mut r);
 
+                r.prepare(&pixels);
+                scene.clear(&mut pixels);
+                scene.render(&mut pixels, &c, &mut r);
 
                 if let Err(err) = pixels.render_with(|encoder, render_target, context| {
                     context.scaling_renderer.render(encoder, render_target);

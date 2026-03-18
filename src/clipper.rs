@@ -1,10 +1,10 @@
-use crate::oovm::Vec4;
+use crate::mesh::Vertex;
 
 #[derive(Default, Clone)]
 struct Polygon {
     // a Polygon is one continuous shape, i.e. there is no need for connection info, because
     // it essentially each vertex is simply connected to the next one.
-    vertices: Vec<Vec4>,
+    vertices: Vec<Vertex>,
 }
 
 #[derive(Clone, Copy)]
@@ -17,7 +17,8 @@ enum Plane {
     FAR,
 }
 
-fn inside(point: Vec4, plane: Plane) -> bool {
+fn inside(vertex: &Vertex, plane: Plane) -> bool {
+    let point = vertex.position;
     match plane {
         Plane::LEFT => point.x >= -point.w,
         Plane::RIGHT => point.x <= point.w,
@@ -28,29 +29,43 @@ fn inside(point: Vec4, plane: Plane) -> bool {
     }
 }
 
-fn intersect(a: Vec4, b: Vec4, plane: Plane) -> Vec4 {
+fn intersect(a: &Vertex, b: &Vertex, plane: Plane) -> Vertex {
+    let a_pos = a.position;
+    let b_pos = b.position;
+
     let (da, db) = match plane {
-        Plane::LEFT => (a.x + a.w, b.x + b.w),
-        Plane::RIGHT => (a.x - a.w, b.x - b.w),
-        Plane::BOTTOM => (a.y + a.w, b.y + b.w),
-        Plane::TOP => (a.y - a.w, b.y - b.w),
-        Plane::NEAR => (a.z + a.w, b.z + b.w),
-        Plane::FAR => (a.z - a.w, b.z - b.w),
+        Plane::LEFT => (a_pos.x + a_pos.w, b_pos.x + b_pos.w),
+        Plane::RIGHT => (a_pos.x - a_pos.w, b_pos.x - b_pos.w),
+        Plane::BOTTOM => (a_pos.y + a_pos.w, b_pos.y + b_pos.w),
+        Plane::TOP => (a_pos.y - a_pos.w, b_pos.y - b_pos.w),
+        Plane::NEAR => (a_pos.z + a_pos.w, b_pos.z + b_pos.w),
+        Plane::FAR => (a_pos.z - a_pos.w, b_pos.z - b_pos.w),
     };
 
     let t = da / (da - db);
-    let mut intersect_point = a + (b + a * -1.0) * t;
+
+    // Interpolate all vertex attributes
+    let mut intersect_pos = a_pos + (b_pos + a_pos * -1.0) * t;
+    let intersect_normal = a.normal + (b.normal + a.normal * -1.0) * t;
+    let intersect_uv = a.uv + (b.uv + a.uv * -1.0) * t;
+    let intersect_color = a.color + (b.color + a.color * -1.0) * t;
 
     // Ensure accurate plane coordinate due to floating point precision
     match plane {
-        Plane::LEFT => intersect_point.x = -intersect_point.w,
-        Plane::RIGHT => intersect_point.x = intersect_point.w,
-        Plane::BOTTOM => intersect_point.y = -intersect_point.w,
-        Plane::TOP => intersect_point.y = intersect_point.w,
-        Plane::NEAR => intersect_point.z = -intersect_point.w,
-        Plane::FAR => intersect_point.z = intersect_point.w,
+        Plane::LEFT => intersect_pos.x = -intersect_pos.w,
+        Plane::RIGHT => intersect_pos.x = intersect_pos.w,
+        Plane::BOTTOM => intersect_pos.y = -intersect_pos.w,
+        Plane::TOP => intersect_pos.y = intersect_pos.w,
+        Plane::NEAR => intersect_pos.z = -intersect_pos.w,
+        Plane::FAR => intersect_pos.z = intersect_pos.w,
     }
-    intersect_point
+
+    Vertex {
+        position: intersect_pos,
+        normal: intersect_normal,
+        uv: intersect_uv,
+        color: intersect_color,
+    }
 }
 
 fn sutherland_hodgman(input_polygon: Polygon) -> Polygon {
@@ -73,20 +88,24 @@ fn sutherland_hodgman(input_polygon: Polygon) -> Polygon {
         let len = current_polygon.vertices.len();
 
         for i in 0..len {
-            let a = current_polygon.vertices[i];
-            let b = current_polygon.vertices[(i + 1) % len];
+            let a = &current_polygon.vertices[i];
+            let b = &current_polygon.vertices[(i + 1) % len];
 
             let a_inside = inside(a, plane);
             let b_inside = inside(b, plane);
 
             if a_inside && b_inside {
-                next_polygon.vertices.push(b);
+                // Both inside: output the second vertex
+                next_polygon.vertices.push(b.clone());
             } else if a_inside && !b_inside {
+                // First inside, second outside: output intersection
                 next_polygon.vertices.push(intersect(a, b, plane));
             } else if !a_inside && b_inside {
+                // First outside, second inside: output intersection and second vertex
                 next_polygon.vertices.push(intersect(a, b, plane));
-                next_polygon.vertices.push(b);
+                next_polygon.vertices.push(b.clone());
             }
+            // Both outside: output nothing
         }
         current_polygon = next_polygon;
     }
@@ -97,9 +116,16 @@ fn sutherland_hodgman(input_polygon: Polygon) -> Polygon {
 /// Clips a triangle and returns a list of triangles that represent the result.
 /// Sutherland-Hodgman can turn a triangle into a polygon with more than 3 vertices.
 /// This function triangulates the resulting polygon using fan triangulation.
-pub fn clip_triangle(v1: Vec4, v2: Vec4, v3: Vec4) -> Vec<[Vec4; 3]> {
+pub fn clip_triangle(triangle: (Vertex, Vertex, Vertex)) -> Vec<(Vertex, Vertex, Vertex)> {
+
+
+
     let input = Polygon {
-        vertices: vec![v1, v2, v3],
+        vertices: vec![
+            triangle.0,
+            triangle.1,
+            triangle.2,
+        ],
     };
 
     let clipped = sutherland_hodgman(input);
@@ -111,13 +137,14 @@ pub fn clip_triangle(v1: Vec4, v2: Vec4, v3: Vec4) -> Vec<[Vec4; 3]> {
     let mut triangles = Vec::new();
     // Fan triangulation: (v0, v1, v2), (v0, v2, v3), (v0, v3, v4)...
     for i in 1..clipped.vertices.len() - 1 {
-        triangles.push([
-            clipped.vertices[0],
-            clipped.vertices[i],
-            clipped.vertices[i + 1],
-        ]);
+        triangles.push((
+            clipped.vertices[0].clone(),
+            clipped.vertices[i].clone(),
+            clipped.vertices[i + 1].clone(),
+        ));
     }
 
     triangles
+
 }
 
