@@ -198,7 +198,7 @@ impl Mat4 {
     }
 
     /// Creates a rotation matrix from an axis and an angle (in radians).
-    pub fn from_axis_angle(axis: Vec3, angle: f32) -> Self {
+    pub fn rotate(axis: Vec3, angle: f32) -> Self {
         let (s, c) = angle.sin_cos();
         let axis = axis.norm();
         let t = 1.0 - c;
@@ -227,6 +227,30 @@ impl Mat4 {
                     t * z * z + c,
                     0.0,
                 ],
+                [0.0, 0.0, 0.0, 1.0],
+            ],
+        }
+    }
+
+    /// Creates a translation matrix from a Vec3.
+    pub fn translate(translation: Vec3) -> Self {
+        Self {
+            data: [
+                [1.0, 0.0, 0.0, translation.x],
+                [0.0, 1.0, 0.0, translation.y],
+                [0.0, 0.0, 1.0, translation.z],
+                [0.0, 0.0, 0.0, 1.0],
+            ],
+        }
+    }
+
+    /// Creates a scaling matrix from a Vec3.
+    pub fn scale(scale: Vec3) -> Self {
+        Self {
+            data: [
+                [scale.x, 0.0, 0.0, 0.0],
+                [0.0, scale.y, 0.0, 0.0],
+                [0.0, 0.0, scale.z, 0.0],
                 [0.0, 0.0, 0.0, 1.0],
             ],
         }
