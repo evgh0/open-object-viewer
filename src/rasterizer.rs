@@ -77,102 +77,113 @@ pub fn rasterize(pixels: &mut Pixels, normalized_device_coordinates: Vec<Vec4>, 
 
 
 
+pub struct Rasterizer {
+    pub(crate) z_buffer: Vec<f32>,
+}
 
+impl Rasterizer {
 
-pub fn rasterize_triangle(pixels: &mut Pixels, normalized_device_coordinates: Vec<Vec4>, index_buffer: Vec<(u32, u32, u32)>, color_buffer: Vec<Vec4>) {
-    let width = pixels.texture().width() as usize;
-    let height = pixels.texture().height() as usize;
-
-    let mut z_buffer = vec![f32::MAX; width * height];
-    let frame = pixels.frame_mut();
-
-    // Clear the frame
-    for pixel in frame.chunks_exact_mut(4) {
-        pixel[0] = 0;
-        pixel[1] = 29;
-        pixel[2] = 61;
-        pixel[3] = 255;
+    pub fn new(pixels: &Pixels) -> Self {
+        let width = pixels.texture().width() as usize;
+        let height = pixels.texture().height() as usize;
+        let z_buffer = vec![f32::MAX; width * height];
+        Self {
+            z_buffer
+        }
     }
 
-    for triangle in index_buffer.iter() {
-        let a = normalized_device_coordinates.get(triangle.0 as usize).unwrap();
-        let b = normalized_device_coordinates.get(triangle.1 as usize).unwrap();
-        let c = normalized_device_coordinates.get(triangle.2 as usize).unwrap();
+    pub fn prepare(&mut self, pixels: &Pixels) {
+        let width = pixels.texture().width() as usize;
+        let height = pixels.texture().height() as usize;
 
-        let a_coord = ndc_to_pixel(*a, width as u32, height as u32);
-        let b_coord = ndc_to_pixel(*b, width as u32, height as u32);
-        let c_coord = ndc_to_pixel(*c, width as u32, height as u32);
+        self.z_buffer = vec![f32::MAX; width * height];
+    }
+    pub fn rasterize(&mut self, pixels: &mut Pixels, normalized_device_coordinates: Vec<Vec4>, index_buffer: Vec<(u32, u32, u32)>, color_buffer: Vec<Vec4>) {
+        let width = pixels.texture().width() as usize;
+        let height = pixels.texture().height() as usize;
 
-        let min_x = a_coord.0.min(b_coord.0).min(c_coord.0).max(0);
-        let max_x = a_coord.0.max(b_coord.0).max(c_coord.0).min(width as i32 - 1);
-        let min_y = a_coord.1.min(b_coord.1).min(c_coord.1).max(0);
-        let max_y = a_coord.1.max(b_coord.1).max(c_coord.1).min(height as i32 - 1);
+        let frame = pixels.frame_mut();
 
-        // Edge functions: E(x, y) = (x - p1.x) * (p2.y - p1.y) - (y - p1.y) * (p2.x - p1.x)
-        // We use the formula from Pineda's paper: E(x, y) = (p2.y - p1.y) * x - (p2.x - p1.x) * y + (p2.x * p1.y - p2.y * p1.x)
+        for triangle in index_buffer.iter() {
+            let a = normalized_device_coordinates.get(triangle.0 as usize).unwrap();
+            let b = normalized_device_coordinates.get(triangle.1 as usize).unwrap();
+            let c = normalized_device_coordinates.get(triangle.2 as usize).unwrap();
 
-        let dy01 = b_coord.1 - a_coord.1;
-        let dx01 = b_coord.0 - a_coord.0;
-        let dy12 = c_coord.1 - b_coord.1;
-        let dx12 = c_coord.0 - b_coord.0;
-        let dy20 = a_coord.1 - c_coord.1;
-        let dx20 = a_coord.0 - c_coord.0;
+            let a_coord = ndc_to_pixel(*a, width as u32, height as u32);
+            let b_coord = ndc_to_pixel(*b, width as u32, height as u32);
+            let c_coord = ndc_to_pixel(*c, width as u32, height as u32);
 
-        // Initial values at (min_x, min_y)
-        let mut w0_row = (min_x - b_coord.0) * dy12 - (min_y - b_coord.1) * dx12;
-        let mut w1_row = (min_x - c_coord.0) * dy20 - (min_y - c_coord.1) * dx20;
-        let mut w2_row = (min_x - a_coord.0) * dy01 - (min_y - a_coord.1) * dx01;
+            let min_x = a_coord.0.min(b_coord.0).min(c_coord.0).max(0);
+            let max_x = a_coord.0.max(b_coord.0).max(c_coord.0).min(width as i32 - 1);
+            let min_y = a_coord.1.min(b_coord.1).min(c_coord.1).max(0);
+            let max_y = a_coord.1.max(b_coord.1).max(c_coord.1).min(height as i32 - 1);
 
-        // Determine winding order
-        let area = (b_coord.0 - a_coord.0) * (c_coord.1 - a_coord.1) - (b_coord.1 - a_coord.1) * (c_coord.0 - a_coord.0);
-        if area == 0 { continue; }
+            // Edge functions: E(x, y) = (x - p1.x) * (p2.y - p1.y) - (y - p1.y) * (p2.x - p1.x)
+            // We use the formula from Pineda's paper: E(x, y) = (p2.y - p1.y) * x - (p2.x - p1.x) * y + (p2.x * p1.y - p2.y * p1.x)
 
-        for _y in min_y..=max_y {
-            let mut w0 = w0_row;
-            let mut w1 = w1_row;
-            let mut w2 = w2_row;
+            let dy01 = (b_coord.1 - a_coord.1) as i64;
+            let dx01 = (b_coord.0 - a_coord.0) as i64;
+            let dy12 = (c_coord.1 - b_coord.1) as i64;
+            let dx12 = (c_coord.0 - b_coord.0) as i64;
+            let dy20 = (a_coord.1 - c_coord.1) as i64;
+            let dx20 = (a_coord.0 - c_coord.0) as i64;
 
-            for _x in min_x..=max_x {
-                // Check if point is inside triangle.
-                // With the edge function definition used, weights have the opposite sign of the area
-                // for points inside the triangle.
-                if (area > 0 && w0 <= 0 && w1 <= 0 && w2 <= 0) || (area < 0 && w0 >= 0 && w1 >= 0 && w2 >= 0) {
+            // Initial values at (min_x, min_y)
+            let mut w0_row = (min_x - b_coord.0) as i64 * dy12 - (min_y - b_coord.1) as i64 * dx12;
+            let mut w1_row = (min_x - c_coord.0) as i64 * dy20 - (min_y - c_coord.1) as i64 * dx20;
+            let mut w2_row = (min_x - a_coord.0) as i64 * dy01 - (min_y - a_coord.1) as i64 * dx01;
 
-                    // compute depth
-                    let area_f = area as f32;
-                    let lambda0 = (w0 as f32 / area_f).abs();
-                    let lambda1 = (w1 as f32 / area_f).abs();
-                    let lambda2 = (w2 as f32 / area_f).abs();
+            // Determine winding order
+            let area = (b_coord.0 - a_coord.0) as i64 * (c_coord.1 - a_coord.1) as i64 - (b_coord.1 - a_coord.1) as i64 * (c_coord.0 - a_coord.0) as i64;
+            if area == 0 { continue; }
 
-                    let interpolated_point = (*a) * lambda0 + (*b) * lambda1 + (*c) * lambda2;
-                    let depth = (interpolated_point.z + 1.0) / 2.0;
+            for _y in min_y..=max_y {
+                let mut w0 = w0_row;
+                let mut w1 = w1_row;
+                let mut w2 = w2_row;
 
-                    let z_idx = (_y as usize * width + _x as usize);
-                    if depth < z_buffer[z_idx] {
-                        z_buffer[z_idx] = depth;
+                for _x in min_x..=max_x {
+                    // Check if point is inside triangle.
+                    // With the edge function definition used, weights have the opposite sign of the area
+                    // for points inside the triangle.
+                    if (area > 0 && w0 <= 0 && w1 <= 0 && w2 <= 0) || (area < 0 && w0 >= 0 && w1 >= 0 && w2 >= 0) {
+
+                        // compute depth
+                        let area_f = area as f32;
+                        let lambda0 = (w0 as f32 / area_f).abs();
+                        let lambda1 = (w1 as f32 / area_f).abs();
+                        let lambda2 = (w2 as f32 / area_f).abs();
+
+                        let interpolated_point = (*a) * lambda0 + (*b) * lambda1 + (*c) * lambda2;
+                        let depth = (interpolated_point.z + 1.0) / 2.0;
+
+                        let z_idx = (_y as usize * width + _x as usize);
+                        if depth < self.z_buffer[z_idx] {
+                            self.z_buffer[z_idx] = depth;
 
 
-                        let color = color_buffer[triangle.0 as usize] * lambda0 + color_buffer[triangle.1 as usize] * lambda1 + color_buffer[triangle.2 as usize] * lambda2;
+                            let color = color_buffer[triangle.0 as usize] * lambda0 + color_buffer[triangle.1 as usize] * lambda1 + color_buffer[triangle.2 as usize] * lambda2;
 
-                        let pixel_idx = z_idx * 4;
-                        frame[pixel_idx] = (color.x * 255.0) as u8;
-                        frame[pixel_idx + 1] = (color.y * 255.0) as u8;
-                        frame[pixel_idx + 2] = (color.z * 255.0) as u8;
+                            let pixel_idx = z_idx * 4;
+                            frame[pixel_idx] = (color.x * 255.0) as u8;
+                            frame[pixel_idx + 1] = (color.y * 255.0) as u8;
+                            frame[pixel_idx + 2] = (color.z * 255.0) as u8;
+
+                        }
 
                     }
 
+                    // Step horizontally
+                    w0 += dy12;
+                    w1 += dy20;
+                    w2 += dy01;
                 }
 
-                // Step horizontally
-                w0 += dy12;
-                w1 += dy20;
-                w2 += dy01;
+                // Step vertically
+                w0_row -= dx12;
+                w1_row -= dx20;
+                w2_row -= dx01;
             }
-
-            // Step vertically
-            w0_row -= dx12;
-            w1_row -= dx20;
-            w2_row -= dx01;
         }
     }
 }
