@@ -13,7 +13,7 @@ impl Gui {
         Self { alpha: 0.0, beta: 0.0, gamma: 0.0 }
     }
 
-    pub fn draw(&mut self, ui: &Ui, scene: &mut crate::scene::Scene) {
+    pub fn draw(&mut self, ui: &Ui, scene: &mut crate::scene::Scene, camera: &mut crate::camera::Camera) {
         let [win_width, win_height] = ui.io().display_size;
         let sidebar_width = 200.0;
 
@@ -44,6 +44,21 @@ impl Gui {
                 ui.text("Right Panel");
                 ui.separator();
                 ui.text("Properties/Info");
+
+                ui.text("Camera");
+                ui.text("Position");
+                ui.slider("Camera X##campos", -50.0, 50.0, &mut camera.position.x);
+                ui.slider("Camera Y##campos", -50.0, 50.0, &mut camera.position.y);
+                ui.slider("Camera Z##campos", -50.0, 50.0, &mut camera.position.z);
+
+                ui.text("Viewing Direction");
+                let mut viewing_dir = camera.viewing_direction();
+                ui.slider("Dir X##camdir", -6.0, 6.0, &mut viewing_dir.x);
+                ui.slider("Dir Y##camdir", -6.0, 6.0, &mut viewing_dir.y);
+                ui.slider("Dir Z##camdir", -6.0, 6.0, &mut viewing_dir.z);
+                camera.set_viewing_direction(viewing_dir);
+
+                ui.separator();
 
                 for (i, mesh) in scene.meshes.iter_mut().enumerate() {
                     ui.tree_node_config(format!("Mesh {}", i)).opened(false, Condition::FirstUseEver).build(|| {

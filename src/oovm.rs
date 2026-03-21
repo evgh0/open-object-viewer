@@ -2,8 +2,8 @@ use std::ops::{Add, Mul};
 
 #[derive(Clone, Copy)]
 pub(crate) struct Vec2 {
-    x: f32,
-    y: f32,
+    pub(crate) x: f32,
+    pub(crate) y: f32,
 }
 
 impl Vec2 {
@@ -410,34 +410,44 @@ impl Mat4 {
     }
 }
 
-impl Mul<Vec4> for Mat4 {
-    type Output = Vec4;
-
-    /// Multiplies a Mat4 by a Vec4.
-    fn mul(self, rhs: Vec4) -> Vec4 {
-        Vec4 {
-            x: self.data[0][0] * rhs.x + self.data[0][1] * rhs.y + self.data[0][2] * rhs.z + self.data[0][3] * rhs.w,
-            y: self.data[1][0] * rhs.x + self.data[1][1] * rhs.y + self.data[1][2] * rhs.z + self.data[1][3] * rhs.w,
-            z: self.data[2][0] * rhs.x + self.data[2][1] * rhs.y + self.data[2][2] * rhs.z + self.data[2][3] * rhs.w,
-            w: self.data[3][0] * rhs.x + self.data[3][1] * rhs.y + self.data[3][2] * rhs.z + self.data[3][3] * rhs.w,
+impl Add for Mat4 {
+    type Output = Self;
+    /// Adds two Mat4 together component-wise.
+    fn add(self, rhs: Self) -> Self {
+        let mut data = [[0.0; 4]; 4];
+        for i in 0..4 {
+            for j in 0..4 {
+                data[i][j] = self.data[i][j] + rhs.data[i][j];
+            }
         }
+        Self { data }
     }
 }
 
-impl Mul<Mat4> for Mat4 {
+impl Mul for Mat4 {
     type Output = Self;
-
-    /// Multiplies two Mat4 together.
+    /// Multiplies two Mat4 matrices.
     fn mul(self, rhs: Self) -> Self {
-        let mut result = Mat4::default();
+        let mut data = [[0.0; 4]; 4];
         for i in 0..4 {
             for j in 0..4 {
-                result.data[i][j] = self.data[i][0] * rhs.data[0][j]
-                    + self.data[i][1] * rhs.data[1][j]
-                    + self.data[i][2] * rhs.data[2][j]
-                    + self.data[i][3] * rhs.data[3][j];
+                for k in 0..4 {
+                    data[i][j] += self.data[i][k] * rhs.data[k][j];
+                }
             }
         }
-        result
+        Self { data }
+    }
+}
+
+impl Mul<Vec4> for Mat4 {
+    type Output = Vec4;
+    /// Multiplies a Mat4 by a Vec4.
+    fn mul(self, rhs: Vec4) -> Vec4 {
+        let x = self.data[0][0] * rhs.x + self.data[0][1] * rhs.y + self.data[0][2] * rhs.z + self.data[0][3] * rhs.w;
+        let y = self.data[1][0] * rhs.x + self.data[1][1] * rhs.y + self.data[1][2] * rhs.z + self.data[1][3] * rhs.w;
+        let z = self.data[2][0] * rhs.x + self.data[2][1] * rhs.y + self.data[2][2] * rhs.z + self.data[2][3] * rhs.w;
+        let w = self.data[3][0] * rhs.x + self.data[3][1] * rhs.y + self.data[3][2] * rhs.z + self.data[3][3] * rhs.w;
+        Vec4::new(x, y, z, w)
     }
 }

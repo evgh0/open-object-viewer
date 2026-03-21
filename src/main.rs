@@ -5,6 +5,8 @@ mod oovm;
 pub(crate) mod mesh;
 pub(crate) mod camera;
 mod clipper;
+mod material;
+mod texture;
 
 use env_logger::Env;
 use imgui::{Condition, Context};
@@ -14,12 +16,14 @@ use log::error;
 use pixels::{Pixels, SurfaceTexture};
 use std::time::Instant;
 use winit::dpi::LogicalSize;
-use winit::event::{Event, WindowEvent};
+use winit::event::{ElementState, Event, ModifiersState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ControlFlow, EventLoop};
 use winit::window::WindowBuilder;
 use crate::camera::Camera;
+use crate::mesh::Mesh;
 use crate::scene::{LightSource, Scene};
 use crate::ui::Gui;
+use crate::oovm::Vec3;
 
 fn main() {
     env_logger::Builder::from_env(Env::default().default_filter_or("info")).init();
@@ -57,10 +61,13 @@ fn main() {
 
     let mut scene = Scene::new(
         vec![
-            mesh::Mesh::icosphere(1),
+            // mesh::Mesh::icosphere(1),
             // mesh::Mesh::cube(),
             // mesh::Mesh::cube(),
             // mesh::Mesh::floor()
+            // Mesh::from_norm("obj/teapot_bezier0.norm").unwrap(),
+            // Mesh::from_ply("obj/dragon_vrip_res4.ply").unwrap(),
+            Mesh::simple_triangle(),
         ],
         LightSource::default(),
     );
@@ -69,8 +76,20 @@ fn main() {
     let mut gui = Gui::new();
     let mut r = rasterizer::Rasterizer::new(&pixels);
 
+    let mut last_mouse_pos: Option<(f32, f32)> = None;
+    let mut mouse_pos: (f32, f32) = (0.0, 0.0);
+    let mut mouse_pressed_left = false;
+    let mut mouse_pressed_middle = false;
+    let mut mouse_pressed_right = false;
+    let mut modifiers = ModifiersState::default();
+
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Poll;
+
+        // Skip event handling if ImGui wants to capture input
+        if imgui.io().want_capture_mouse || imgui.io().want_capture_keyboard {
+            // platform.handle_event will still pass events for UI interaction
+        }
 
         platform.handle_event(imgui.io_mut(), &window, &event);
 
@@ -80,6 +99,60 @@ fn main() {
                 ..
             } => {
                 *control_flow = ControlFlow::Exit;
+            }
+            Event::WindowEvent {
+                event: WindowEvent::ModifiersChanged(new_modifiers),
+                ..
+            } => {
+                modifiers = new_modifiers;
+            }
+            Event::WindowEvent {
+                event: WindowEvent::CursorMoved { position, .. },
+                ..
+            } => {
+                mouse_pos = (position.x as f32, position.y as f32);
+
+                if let Some((last_x, last_y)) = last_mouse_pos {
+                    let dx = mouse_pos.0 - last_x;
+                    let dy = mouse_pos.1 - last_y;
+
+                    if !imgui.io().want_capture_mouse {
+                        if mouse_pressed_middle {
+                            if modifiers.shift() {
+                                // Pan
+                                c.pan(dx, dy);
+                            } else {
+                                // Orbit
+                                c.orbit(dx, dy, Vec3::new(0.0, 0.0, 0.0));
+                            }
+                        }
+                    }
+                }
+                last_mouse_pos = Some(mouse_pos);
+            }
+            Event::WindowEvent {
+                event: WindowEvent::MouseInput { state, button, .. },
+                ..
+            } => {
+                let pressed = state == ElementState::Pressed;
+                match button {
+                    MouseButton::Left => mouse_pressed_left = pressed,
+                    MouseButton::Middle => mouse_pressed_middle = pressed,
+                    MouseButton::Right => mouse_pressed_right = pressed,
+                    _ => {}
+                }
+            }
+            Event::WindowEvent {
+                event: WindowEvent::MouseWheel { delta, .. },
+                ..
+            } => {
+                if !imgui.io().want_capture_mouse {
+                    let zoom_amount = match delta {
+                        MouseScrollDelta::LineDelta(_, y) => y,
+                        MouseScrollDelta::PixelDelta(pos) => (pos.y / 100.0) as f32,
+                    };
+                    c.zoom(zoom_amount);
+                }
             }
             Event::WindowEvent {
                 event: WindowEvent::Resized(size),
@@ -116,7 +189,7 @@ fn main() {
                 platform.prepare_frame(imgui.io_mut(), &window).expect("Failed to prepare frame");
                 let ui = imgui.frame();
 
-                gui.draw(&ui, &mut scene);
+                gui.draw(&ui, &mut scene, &mut c);
 
                 platform.prepare_render(&ui, &window);
                 let draw_data = imgui.render();

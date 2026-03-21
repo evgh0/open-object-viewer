@@ -48,7 +48,10 @@ fn intersect(a: &Vertex, b: &Vertex, plane: Plane) -> Vertex {
     let mut intersect_pos = a_pos + (b_pos + a_pos * -1.0) * t;
     let intersect_normal = a.normal + (b.normal + a.normal * -1.0) * t;
     let intersect_uv = a.uv + (b.uv + a.uv * -1.0) * t;
-    let intersect_color = a.color + (b.color + a.color * -1.0) * t;
+    let intersect_world = a.world_position + (b.world_position - a.world_position) * t;
+    let intersect_clip = a.clip_position + (b.clip_position - a.clip_position) * t;
+
+    // let intersect_color = a.color + (b.color + a.color * -1.0) * t;
 
     // Ensure accurate plane coordinate due to floating point precision
     match plane {
@@ -62,9 +65,11 @@ fn intersect(a: &Vertex, b: &Vertex, plane: Plane) -> Vertex {
 
     Vertex {
         position: intersect_pos,
+        world_position: intersect_world,
+        clip_position: intersect_clip,
         normal: intersect_normal,
         uv: intersect_uv,
-        color: intersect_color,
+        // color: intersect_color,
     }
 }
 
@@ -147,4 +152,3 @@ pub fn clip_triangle(triangle: (Vertex, Vertex, Vertex)) -> Vec<(Vertex, Vertex,
     triangles
 
 }
-
