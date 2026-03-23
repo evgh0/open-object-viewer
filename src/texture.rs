@@ -145,8 +145,8 @@ impl CubeMap {
             if x > 0.0 {
                 // +X: Right
                 face = &self.left;
-                u = -z / abs_x;
-                v = -y / abs_x;
+                u = z / abs_x;
+                v = y / abs_x;
             } else {
                 // -X: Left
                 face = &self.right;
@@ -156,24 +156,24 @@ impl CubeMap {
         } else if abs_y >= abs_x && abs_y >= abs_z {
             if y > 0.0 {
                 // +Y: Top
-                face = &self.up;
+                face = &self.back;
                 u = -x / abs_y;
-                v = z / abs_y;
+                v = -z / abs_y;
             } else {
                 // -Y: Bottom
-                face = &self.down;
+                face = &self.front;
                 u = x / abs_y;
                 v = -z / abs_y;
             }
         } else {
             if z > 0.0 {
                 // +Z: Front
-                face = &self.front;
+                face = &self.up;
                 u = x / abs_z;
                 v = -y / abs_z;
             } else {
                 // -Z: Back
-                face = &self.back;
+                face = &self.down;
                 u = -x / abs_z;
                 v = -y / abs_z;
             }

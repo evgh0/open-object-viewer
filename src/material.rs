@@ -18,6 +18,15 @@ impl Material {
         }
     }
 
+    pub fn plastic_grey() -> Self {
+        Self {
+            color: Vec3::new(1.0, 1.0, 1.0),
+            diffuse: Vec3::new(0.0, 0.0, 0.0),
+            specular: Vec3::new(0.5, 0.5, 0.5),
+            shininess: 128.0,
+        }
+    }
+
     pub fn plastic_red() -> Self {
         Self {
             color: Vec3::new(1.0, 0.0, 0.0),

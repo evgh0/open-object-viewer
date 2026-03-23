@@ -51,12 +51,7 @@ impl Gui {
                 ui.slider("Camera Y##campos", -50.0, 50.0, &mut camera.position.y);
                 ui.slider("Camera Z##campos", -50.0, 50.0, &mut camera.position.z);
 
-                ui.text("Viewing Direction");
-                let mut viewing_dir = camera.viewing_direction();
-                ui.slider("Dir X##camdir", -6.0, 6.0, &mut viewing_dir.x);
-                ui.slider("Dir Y##camdir", -6.0, 6.0, &mut viewing_dir.y);
-                ui.slider("Dir Z##camdir", -6.0, 6.0, &mut viewing_dir.z);
-                camera.set_viewing_direction(viewing_dir);
+
 
                 ui.separator();
 

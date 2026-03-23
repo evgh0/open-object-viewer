@@ -29,13 +29,13 @@ pub struct TriangleMesh {
     pub i0: u32,
     pub i1: u32,
     pub i2: u32,
-    pub material: Material,
-    pub texture: Texture
+    pub material_id: Option<u32>,
+    pub texture_id: Option<u32>
 }
 
 impl TriangleMesh {
-    pub fn new(i0: u32, i1: u32, i2: u32, material: Material) -> Self {
-        Self { i0, i1, i2, material, texture: Texture::checker_board() }
+    pub fn new(i0: u32, i1: u32, i2: u32, material_id: Option<u32>, texture_id: Option<u32>) -> Self {
+        Self { i0, i1, i2, material_id, texture_id }
     }
 }
 
@@ -71,8 +71,8 @@ impl Mesh {
         ];
 
         let index_buffer = vec![
-            TriangleMesh::new(0, 1, 2, Material::plastic_green()),
-            TriangleMesh::new(0, 2, 3, Material::plastic_green()),
+            TriangleMesh::new(0, 1, 2, Some(0), Some(0)),
+            TriangleMesh::new(0, 2, 3, Some(0), Some(0)),
         ];
 
         Self {
@@ -100,23 +100,23 @@ impl Mesh {
 
         let index_buffer = vec![
             // Front face
-            TriangleMesh::new(0, 1, 2, Material::plastic_green()),
-            TriangleMesh::new(0, 2, 3, Material::plastic_green()),
+            TriangleMesh::new(0, 1, 2, Some(0), None),
+            TriangleMesh::new(0, 2, 3, Some(0), None),
             // Right face
-            TriangleMesh::new(1, 5, 6, Material::plastic_red()),
-            TriangleMesh::new(1, 6, 2, Material::plastic_red()),
+            TriangleMesh::new(1, 5, 6, Some(1), None),
+            TriangleMesh::new(1, 6, 2, Some(1), None),
             // Back face
-            TriangleMesh::new(5, 4, 7, Material::plastic_blue()),
-            TriangleMesh::new(5, 7, 6, Material::plastic_blue()),
+            TriangleMesh::new(5, 4, 7, Some(2), None),
+            TriangleMesh::new(5, 7, 6, Some(2), None),
             // Left face
-            TriangleMesh::new(4, 0, 3, Material::metallic_steel()),
-            TriangleMesh::new(4, 3, 7, Material::metallic_steel()),
+            TriangleMesh::new(4, 0, 3, Some(3), None),
+            TriangleMesh::new(4, 3, 7, Some(3), None),
             // Top face
-            TriangleMesh::new(4, 5, 1, Material::plastic_white()),
-            TriangleMesh::new(4, 1, 0, Material::plastic_white()),
+            TriangleMesh::new(4, 5, 1, Some(4), None),
+            TriangleMesh::new(4, 1, 0, Some(4), None),
             // Bottom face
-            TriangleMesh::new(3, 2, 6, Material::rubber_black()),
-            TriangleMesh::new(3, 6, 7, Material::rubber_black()),
+            TriangleMesh::new(3, 2, 6, Some(5), None),
+            TriangleMesh::new(3, 6, 7, Some(5), None),
         ];
 
         Self {
@@ -137,8 +137,8 @@ impl Mesh {
         ];
 
         let index_buffer = vec![
-            TriangleMesh::new(0, 1, 2, Material::plastic_white()),
-            TriangleMesh::new(3, 2, 1, Material::plastic_white()),
+            TriangleMesh::new(0, 1, 2, Some(6), None),
+            TriangleMesh::new(3, 2, 1, Some(6), None),
         ];
 
         Self {
@@ -221,7 +221,7 @@ impl Mesh {
 
         let index_buffer = indices
             .iter()
-            .map(|(i1, i2, i3)| TriangleMesh::new(*i1, *i2, *i3, Material::plastic_green()))
+            .map(|(i1, i2, i3)| TriangleMesh::new(*i1, *i2, *i3, Some(0), None))
             .collect();
 
         Self {
@@ -283,7 +283,7 @@ impl Mesh {
                 ));
             }
             let base = (i * 3) as u32;
-            index_buffer.push(TriangleMesh::new(base, base + 1, base + 2, Material::plastic_green()));
+            index_buffer.push(TriangleMesh::new(base, base + 1, base + 2, Some(0), None));
         }
 
         Ok(Self {
@@ -361,11 +361,11 @@ impl Mesh {
             if parts.len() >= 4 {
                 let count = parts[0];
                 if count == 3 {
-                    index_buffer.push(TriangleMesh::new(parts[1], parts[2], parts[3], Material::plastic_green()));
+                    index_buffer.push(TriangleMesh::new(parts[1], parts[2], parts[3], Some(0), None));
                 } else if count == 4 {
                     // Quad split
-                    index_buffer.push(TriangleMesh::new(parts[1], parts[2], parts[3], Material::plastic_green()));
-                    index_buffer.push(TriangleMesh::new(parts[1], parts[3], parts[4], Material::plastic_green()));
+                    index_buffer.push(TriangleMesh::new(parts[1], parts[2], parts[3], Some(0), None));
+                    index_buffer.push(TriangleMesh::new(parts[1], parts[3], parts[4], Some(0), None));
                 }
             }
         }

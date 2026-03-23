@@ -61,13 +61,13 @@ fn main() {
 
     let mut scene = Scene::new(
         vec![
-            // mesh::Mesh::icosphere(1),
+            mesh::Mesh::icosphere(1),
             // mesh::Mesh::cube(),
             // mesh::Mesh::cube(),
-            // mesh::Mesh::floor()
+            mesh::Mesh::floor(),
             // Mesh::from_norm("obj/teapot_bezier0.norm").unwrap(),
             // Mesh::from_ply("obj/dragon_vrip_res4.ply").unwrap(),
-            Mesh::simple_triangle(),
+            // Mesh::simple_triangle(),
         ],
         LightSource::default(),
     );
