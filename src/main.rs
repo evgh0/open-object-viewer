@@ -1,12 +1,14 @@
-mod scene;
+mod scene_old;
 mod rasterizer;
 mod ui;
 mod oovm;
-pub(crate) mod mesh;
+pub(crate) mod mesh_old;
 pub(crate) mod camera;
 mod clipper;
 mod material;
 mod texture;
+mod pipeline;
+mod scene;
 
 use env_logger::Env;
 use imgui::{Condition, Context};
@@ -20,8 +22,8 @@ use winit::event::{ElementState, Event, ModifiersState, MouseButton, MouseScroll
 use winit::event_loop::{ControlFlow, EventLoop};
 use winit::window::WindowBuilder;
 use crate::camera::Camera;
-use crate::mesh::Mesh;
-use crate::scene::{LightSource, Scene};
+use crate::mesh_old::Mesh;
+use crate::scene_old::{LightSource, Scene};
 use crate::ui::Gui;
 use crate::oovm::Vec3;
 
@@ -59,18 +61,16 @@ fn main() {
     let mut renderer = Renderer::new(&mut imgui, pixels.device(), pixels.queue(), renderer_config);
 
 
-    let mut scene = Scene::new(
+    let mut scene = scene::Scene::new(
         vec![
-            mesh::Mesh::icosphere(1),
-            // mesh::Mesh::cube(),
-            // mesh::Mesh::cube(),
-            mesh::Mesh::floor(),
-            // Mesh::from_norm("obj/teapot_bezier0.norm").unwrap(),
-            // Mesh::from_ply("obj/dragon_vrip_res4.ply").unwrap(),
-            // Mesh::simple_triangle(),
+            scene::mesh::Mesh::floor(),
+            // scene::mesh::Mesh::cube(),
+            scene::mesh::Mesh::icosphere(1),
         ],
         LightSource::default(),
     );
+
+    let mut rasterizer = pipeline::rasterizer::Rasterizer::new(&pixels);
 
     let mut c = Camera::default();
     let mut gui = Gui::new();
@@ -189,15 +189,20 @@ fn main() {
                 platform.prepare_frame(imgui.io_mut(), &window).expect("Failed to prepare frame");
                 let ui = imgui.frame();
 
-                gui.draw(&ui, &mut scene, &mut c);
+                // gui.draw(&ui, &mut scene, &mut c);
+                gui.draw(&ui, &mut c);
 
                 platform.prepare_render(&ui, &window);
                 let draw_data = imgui.render();
 
 
+                /*
                 r.prepare(&pixels);
                 scene.clear(&mut pixels);
                 scene.render(&mut pixels, &c, &mut r);
+                 */
+
+                pipeline::run(&mut pixels, &mut rasterizer, &scene, &c);
 
                 if let Err(err) = pixels.render_with(|encoder, render_target, context| {
                     context.scaling_renderer.render(encoder, render_target);

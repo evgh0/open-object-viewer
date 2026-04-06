@@ -1,5 +1,5 @@
 use imgui::{Condition, Ui};
-use crate::scene::Shading;
+use crate::scene_old::Shading;
 
 pub struct Gui {
     //
@@ -13,7 +13,7 @@ impl Gui {
         Self { alpha: 0.0, beta: 0.0, gamma: 0.0 }
     }
 
-    pub fn draw(&mut self, ui: &Ui, scene: &mut crate::scene::Scene, camera: &mut crate::camera::Camera) {
+    pub fn draw_old(&mut self, ui: &Ui, scene: &mut crate::scene_old::Scene, camera: &mut crate::camera::Camera) {
         let [win_width, win_height] = ui.io().display_size;
         let sidebar_width = 200.0;
 
@@ -109,6 +109,64 @@ impl Gui {
                 ui.slider("Rotation: Alpha", 0.0, std::f32::consts::TAU, &mut self.alpha);
                 ui.slider("Rotation: Beta", 0.0, std::f32::consts::TAU, &mut self.beta);
                 ui.slider("Rotation: Gamma", 0.0, std::f32::consts::TAU, &mut self.gamma);
+
+
+                let mouse_pos = ui.io().mouse_pos;
+                ui.text(format!(
+                    "Mouse: ({:.1}, {:.1})",
+                    mouse_pos[0], mouse_pos[1]
+                ));
+            });
+    }
+
+    pub fn draw(&mut self, ui: &Ui, camera: &mut crate::camera::Camera) {
+        let [win_width, win_height] = ui.io().display_size;
+        let sidebar_width = 200.0;
+
+        // Left Sidebar
+        ui.window("Left Sidebar")
+            .position([0.0, 0.0], Condition::Always)
+            .size([sidebar_width, win_height], Condition::Always)
+            .resizable(false)
+            .movable(false)
+            .collapsible(false)
+            .build(|| {
+                ui.text("Left Panel");
+                ui.separator();
+                ui.text("Application Menu");
+                if ui.button("File") {
+                    println!("File clicked");
+                }
+            });
+
+        // Right Sidebar
+        ui.window("Right Sidebar")
+            .position([win_width - sidebar_width, 0.0], Condition::Always)
+            .size([sidebar_width, win_height], Condition::Always)
+            .resizable(false)
+            .movable(false)
+            .collapsible(false)
+            .build(|| {
+                ui.text("Right Panel");
+                ui.separator();
+                ui.text("Properties/Info");
+
+                ui.text("Camera");
+                ui.text("Position");
+                ui.slider("Camera X##campos", -50.0, 50.0, &mut camera.position.x);
+                ui.slider("Camera Y##campos", -50.0, 50.0, &mut camera.position.y);
+                ui.slider("Camera Z##campos", -50.0, 50.0, &mut camera.position.z);
+
+
+
+                ui.separator();
+
+
+                ui.text("Global Rotation (Legacy)");
+                ui.slider("Rotation: Alpha", 0.0, std::f32::consts::TAU, &mut self.alpha);
+                ui.slider("Rotation: Beta", 0.0, std::f32::consts::TAU, &mut self.beta);
+                ui.slider("Rotation: Gamma", 0.0, std::f32::consts::TAU, &mut self.gamma);
+
 
 
                 let mouse_pos = ui.io().mouse_pos;

@@ -35,6 +35,16 @@ impl Vec2 {
         let len_product = self.length() * rhs.length();
         (dot / len_product).clamp(-1.0, 1.0).acos()
     }
+
+    /// Linear interpolation between this Vec2 and another Vec2 with a weight t.
+    /// Uses a vector-matrix multiplication style (weighted sum of 1-t and t).
+    pub fn lerp(self, rhs: Self, t: f32) -> Self {
+        let weights = [1.0 - t, t];
+        Self {
+            x: self.x * weights[0] + rhs.x * weights[1],
+            y: self.y * weights[0] + rhs.y * weights[1],
+        }
+    }
 }
 
 impl Add for Vec2 {
@@ -114,6 +124,17 @@ impl Vec3 {
         let dot = self.dot(rhs);
         let len_product = self.length() * rhs.length();
         (dot / len_product).clamp(-1.0, 1.0).acos()
+    }
+
+    /// Linear interpolation between this Vec3 and another Vec3 with a weight t.
+    /// Uses a vector-matrix multiplication style (weighted sum of 1-t and t).
+    pub fn lerp(self, rhs: Self, t: f32) -> Self {
+        let weights = [1.0 - t, t];
+        Self {
+            x: self.x * weights[0] + rhs.x * weights[1],
+            y: self.y * weights[0] + rhs.y * weights[1],
+            z: self.z * weights[0] + rhs.z * weights[1],
+        }
     }
 }
 
@@ -202,6 +223,19 @@ impl Vec4 {
             z: self.x * rhs.y - self.y * rhs.x,
             w: 0.0,
         }
+    }
+
+    /// Linear interpolation between this Vec4 and another Vec4 with a weight t.
+    /// Uses a Mat4 product with weights for vector-matrix multiplication.
+    pub fn lerp(self, rhs: Self, t: f32) -> Self {
+        let m = Mat4::new([
+            [self.x, rhs.x, 0.0, 0.0],
+            [self.y, rhs.y, 0.0, 0.0],
+            [self.z, rhs.z, 0.0, 0.0],
+            [self.w, rhs.w, 0.0, 0.0],
+        ]);
+        let weights = Vec4::new(1.0 - t, t, 0.0, 0.0);
+        m * weights
     }
 }
 

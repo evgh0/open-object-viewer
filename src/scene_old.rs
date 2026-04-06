@@ -3,10 +3,10 @@ use pixels::Pixels;
 use crate::camera::Camera;
 use crate::clipper::clip_triangle;
 use crate::material::Material;
-use crate::mesh::{Mesh, Vertex};
+use crate::mesh_old::{Mesh, Vertex};
 use crate::oovm::{Mat4, Vec3, Vec4};
 use crate::rasterizer::Rasterizer;
-use crate::scene::Shading::Flat;
+use crate::scene_old::Shading::Flat;
 use crate::texture::{CubeMap, Texture};
 
 pub(crate) struct LightSource {

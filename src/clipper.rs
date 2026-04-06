@@ -1,4 +1,4 @@
-use crate::mesh::Vertex;
+use crate::mesh_old::Vertex;
 
 #[derive(Default, Clone)]
 struct Polygon {

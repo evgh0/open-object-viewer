@@ -1,9 +1,9 @@
 use pixels::Pixels;
 use crate::camera::Camera;
 use crate::material::Material;
-use crate::mesh::Vertex;
+use crate::mesh_old::Vertex;
 use crate::oovm::Vec4;
-use crate::scene::{LightSource, Settings, Shading};
+use crate::scene_old::{LightSource, Settings, Shading};
 use crate::texture::Texture;
 
 pub(crate) fn ndc_to_pixel(point: Vec4, width: u32, height: u32) -> (i32, i32) {

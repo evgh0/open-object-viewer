@@ -144,7 +144,7 @@ impl Camera {
 impl Default for Camera {
     fn default() -> Self {
         Camera::new(
-            Vec3::new(0.0, 5.0, 0.0), // Eye
+            Vec3::new(0.0, 10.0, 0.0), // Eye
             Vec3::new(0.0, 0.0, 0.0), // Target (looking at origin)
             Vec3::new(0.0, 0.0, 1.0), // Up
             PI / 3.0, 640.0 / 480.0, 0.1, 100.0)
